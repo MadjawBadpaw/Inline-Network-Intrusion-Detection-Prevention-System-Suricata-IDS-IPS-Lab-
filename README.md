@@ -102,7 +102,7 @@ rule-files:
 
 ## Stage 3 — Real-World Use Case: SMB Authentication
 
-To go beyond synthetic scan traffic, I exposed a real Windows SMB file share and interacted with it from Kali — replicating one of the most common things a network sensor watches for in an actual organization.
+I exposed a real Windows SMB file share and interacted with it from Kali — replicating one of the most common things a network sensor watches for in an actual organization.
 
 ```bash
 nmap -p 445 192.168.50.20          # confirm SMB is reachable
@@ -125,11 +125,11 @@ ET INFO NTLM Session Setup Request - Auth
 
 ## Stage 4 — IPS (Active Prevention)
 
-This is where the project moved from "watching" to "stopping."
+This is where the project moved to prevention.
 
 ### Why this needed a different architecture
 
-In Stage 1–3, the **Linux kernel** was doing the actual packet forwarding via `br0` — Suricata only ever saw a copy. To actually block traffic, Suricata itself had to become the thing forwarding packets, so it could choose *not* to forward the bad ones.
+In Stage 1–3, the **Linux kernel** was doing the actual packet forwarding via `br0` — Suricata only saw a copy. To actually block traffic, Suricata itself had to become the thing forwarding packets, so it could choose *not* to forward the bad ones.
 
 ```bash
 # remove the kernel bridge — Suricata takes over forwarding duty
@@ -170,15 +170,12 @@ drop tcp any any -> $HOME_NET any (msg:"CUSTOM Possible SYN port scan detected -
 
 ### Debugging a broken inline path
 
-After switching to inline mode, basic connectivity broke — `ping` between Kali and the target failed entirely. Isolated the issue methodically rather than guessing:
+After switching to inline mode, basic connectivity broke — `ping` between Kali and the target failed entirely.
 
 | Check | Command | Finding |
 |---|---|---|
 | Is the ARP request reaching the sensor at all? | `tcpdump -i ens37 arp` | Yes — request arrives fine |
 | Is it being forwarded to the other side? | `tcpdump -i ens38 arp` | No reply seen initially |
-| Is this a driver/offload issue? | `ethtool -i ens37` | Driver is `e1000` — ruled out common vmxnet3 issues |
-| Is Suricata actually receiving packets? | `jq` on `eve.json` capture stats | Confirmed — packets were arriving |
-| Is inline mode even active? | `ps aux \| grep suricata` | Confirmed `--af-packet` mode running correctly |
 
 Cross-referenced with Suricata's own IPS documentation and known community bug reports for af-packet inline mode, and applied the settings recommended for reliable inline packet copying: `defrag: no`, `use-mmap: yes`, `buffer-size: 64535`. After reapplying config and retesting, ARP began forwarding correctly and connectivity was restored — now flowing *through* Suricata's own forwarding logic rather than the kernel's.
 
@@ -211,11 +208,7 @@ Legitimate ping and SMB traffic continued to pass through unaffected — confirm
 | IPS | Suricata converted to inline `af-packet` forwarding, actively drops malicious traffic |
 | Validation | Legitimate traffic (ping, SMB) unaffected; malicious traffic (scan) blocked |
 
-**Tools used:** Suricata 8.0.6, VMware Workstation, Kali Linux, Windows 11, Wireshark/tcpdump, custom Suricata rule syntax, ET Open ruleset.
+**Tools used:** Suricata 8.0.6, VMware Workstation, Kali Linux, Windows 11,tcpdump, custom Suricata rule syntax, ET Open ruleset.
 
 ---
 
-## Screenshots
-
-- `/network-and-ids/` — VMware network configuration, bridge setup, initial IDS detection
-- `/ips-and-tuning/` — inline mode configuration, troubleshooting steps, final blocking test
