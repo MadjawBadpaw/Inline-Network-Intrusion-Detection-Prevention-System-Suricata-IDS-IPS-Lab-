@@ -1,4 +1,4 @@
-# Final validation — IPS blocking confirmed
+#  IPS blocking confirmed
 
 The last stage of the project: a clean end-to-end test proving the finished sensor does exactly what an IPS is supposed to do — block malicious traffic while leaving legitimate traffic alone. This is the "prevention" half of the project's core claim: **traffic → detection → analysis → rule tuning → validation → prevention.**
 
