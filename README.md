@@ -196,6 +196,11 @@ smbclient //192.168.50.20/ShareTest -U win      # legitimate authenticated acces
 Legitimate ping and SMB traffic continued to pass through unaffected — confirming the rule targets scan *behavior* specifically, not all traffic from that host.
 
 ---
+## Limitations and future fixes
+- With `type both`, the first 19 SYNs in each 10-second window pass. Full scan blocking was not verified.
+- Slow scans stay under the threshold. Fix: add a longer-window rule.
+- During a window, new connections from the same source are also dropped. Fix: tune the threshold and track unique ports.
+- If Suricata stops, traffic stops (no bypass path).
 
 ## Summary
 
